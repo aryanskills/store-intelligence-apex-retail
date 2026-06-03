@@ -355,6 +355,21 @@ Every component improves this metric:
 
 ---
 
+## Decisions Summary
+
+```
+See [CHOICES.md](CHOICES.md) for full reasoning. In brief:
+
+| Decision | Choice | Rationale |
+|----------|--------|-----------|
+| Detection model | YOLOv8s | Best accuracy/speed trade-off on CPU for 15fps retail CCTV |
+| Tracker | ByteTrack | Two-stage matching handles partial occlusion better than DeepSORT |
+| ReID | OSNet (HSV fallback) | Strong appearance features; CPU-deployable fallback available |
+| Database | PostgreSQL + SQLite fallback | Same ORM models work on both |
+| API style | On-demand SQL | Correct for test harness; documented production evolution path |
+```
+---
+
 ## Screenshots
 
 
@@ -374,17 +389,4 @@ Every component improves this metric:
 
 ---
 
-## Decisions Summary
 
-```
-See [CHOICES.md](CHOICES.md) for full reasoning. In brief:
-
-| Decision | Choice | Rationale |
-|----------|--------|-----------|
-| Detection model | YOLOv8s | Best accuracy/speed trade-off on CPU for 15fps retail CCTV |
-| Tracker | ByteTrack | Two-stage matching handles partial occlusion better than DeepSORT |
-| ReID | OSNet (HSV fallback) | Strong appearance features; CPU-deployable fallback available |
-| Database | PostgreSQL + SQLite fallback | Same ORM models work on both |
-| API style | On-demand SQL | Correct for test harness; documented production evolution path |
-```
----
