@@ -358,7 +358,7 @@ Every component improves this metric:
 ## Screenshots
 
 
-```
+
 ### Dashboard
 
 ![Dashboard](screenshots/dashboard.png)
@@ -370,7 +370,7 @@ Every component improves this metric:
 ### Render Deployment
 
 ![Render](screenshots/render-live.png)
-```
+
 
 ---
 
