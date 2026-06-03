@@ -8,10 +8,13 @@
 
 🚀 Live API: https://store-intelligence-apex-retail-1.onrender.com
 
-📚 Swagger Docs: https://store-intelligence-apex-retail-1.onrender.com/docs
+📖 Swagger Docs: https://store-intelligence-apex-retail-1.onrender.com/docs
+
+📄 OpenAPI JSON: https://store-intelligence-apex-retail-1.onrender.com/openapi.json
+
+📊 Live Dashboard: https://store-intelligence-dashboard-dupr.onrender.com
 
 ❤️ Health Check: https://store-intelligence-apex-retail-1.onrender.com/health
-
 
 ```bash
 # 1. Clone and enter repo
