@@ -1,0 +1,101 @@
+{
+  "store_id": "STORE_BLR_002",
+  "name": "Apex Retail Bangalore 002",
+  "city": "Bangalore",
+  "timezone": "Asia/Kolkata",
+  "open_hours": {"open": "10:00", "close": "22:00"},
+  "cameras": {
+    "CAM_3_ENTRY": {
+      "description": "Entry/exit threshold camera — front door",
+      "zones": [
+        {
+          "zone_id": "ENTRY",
+          "zone_name": "Entry/Exit Threshold",
+          "is_entry_zone": true,
+          "is_billing_zone": false,
+          "polygon_norm": [[0.0, 0.0], [1.0, 0.0], [1.0, 0.3], [0.0, 0.3]],
+          "sku_zone": null
+        }
+      ]
+    },
+    "CAM_1_ZONE": {
+      "description": "Main floor zone camera — left/centre floor area",
+      "zones": [
+        {
+          "zone_id": "FOH",
+          "zone_name": "Front of House (General Floor)",
+          "is_entry_zone": false,
+          "is_billing_zone": false,
+          "polygon_norm": [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]],
+          "sku_zone": "GENERAL"
+        },
+        {
+          "zone_id": "SKINCARE",
+          "zone_name": "Skincare Shelf (Salm/TFS/Minimalis/Aqualogi)",
+          "is_entry_zone": false,
+          "is_billing_zone": false,
+          "polygon_norm": [[0.0, 0.0], [0.55, 0.0], [0.55, 0.18], [0.0, 0.18]],
+          "sku_zone": "SKINCARE"
+        },
+        {
+          "zone_id": "MAKEUP",
+          "zone_name": "Makeup Unit (Centre Floor)",
+          "is_entry_zone": false,
+          "is_billing_zone": false,
+          "polygon_norm": [[0.3, 0.25], [0.65, 0.25], [0.65, 0.72], [0.3, 0.72]],
+          "sku_zone": "MAKEUP"
+        },
+        {
+          "zone_id": "FRAGRANCE",
+          "zone_name": "Fragrance + Nail Counter",
+          "is_entry_zone": false,
+          "is_billing_zone": false,
+          "polygon_norm": [[0.2, 0.35], [0.4, 0.35], [0.4, 0.65], [0.2, 0.65]],
+          "sku_zone": "FRAGRANCE"
+        }
+      ]
+    },
+    "CAM_2_ZONE": {
+      "description": "Main floor zone camera — right/bottom floor area",
+      "zones": [
+        {
+          "zone_id": "LOREAL",
+          "zone_name": "L'Oreal Zone",
+          "is_entry_zone": false,
+          "is_billing_zone": false,
+          "polygon_norm": [[0.5, 0.6], [0.85, 0.6], [0.85, 1.0], [0.5, 1.0]],
+          "sku_zone": "HAIRCARE"
+        },
+        {
+          "zone_id": "MENS",
+          "zone_name": "Men's Grooming Zone",
+          "is_entry_zone": false,
+          "is_billing_zone": false,
+          "polygon_norm": [[0.3, 0.6], [0.5, 0.6], [0.5, 1.0], [0.3, 1.0]],
+          "sku_zone": "MENS"
+        },
+        {
+          "zone_id": "BEAUTY",
+          "zone_name": "BeautySpace / Foxtal",
+          "is_entry_zone": false,
+          "is_billing_zone": false,
+          "polygon_norm": [[0.7, 0.0], [1.0, 0.0], [1.0, 0.2], [0.7, 0.2]],
+          "sku_zone": "SKINCARE"
+        }
+      ]
+    },
+    "CAM_5_BILLING": {
+      "description": "Billing counter + cash desk camera",
+      "zones": [
+        {
+          "zone_id": "BILLING",
+          "zone_name": "Cash Counter / Billing Area",
+          "is_entry_zone": false,
+          "is_billing_zone": true,
+          "polygon_norm": [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
+          "sku_zone": null
+        }
+      ]
+    }
+  }
+}
