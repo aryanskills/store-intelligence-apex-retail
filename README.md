@@ -6,6 +6,13 @@
 
 ## Quick Start (5 commands)
 
+🚀 Live API: https://store-intelligence-apex-retail-1.onrender.com
+
+📚 Swagger Docs: https://store-intelligence-apex-retail-1.onrender.com/docs
+
+❤️ Health Check: https://store-intelligence-apex-retail-1.onrender.com/health
+
+
 ```bash
 # 1. Clone and enter repo
 git clone <your-repo-url> store-intelligence && cd store-intelligence
@@ -348,8 +355,28 @@ Every component improves this metric:
 
 ---
 
+## Screenshots
+
+
+```
+### Dashboard
+
+![Dashboard](screenshots/dashboard.png)
+
+### Swagger Documentation
+
+![Swagger](screenshots/swagger.png)
+
+### Render Deployment
+
+![Render](screenshots/render-live.png)
+```
+
+---
+
 ## Decisions Summary
 
+```
 See [CHOICES.md](CHOICES.md) for full reasoning. In brief:
 
 | Decision | Choice | Rationale |
@@ -359,3 +386,5 @@ See [CHOICES.md](CHOICES.md) for full reasoning. In brief:
 | ReID | OSNet (HSV fallback) | Strong appearance features; CPU-deployable fallback available |
 | Database | PostgreSQL + SQLite fallback | Same ORM models work on both |
 | API style | On-demand SQL | Correct for test harness; documented production evolution path |
+```
+---
