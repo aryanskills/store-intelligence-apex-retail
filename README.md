@@ -33,6 +33,9 @@ bash pipeline/run.sh sample_data/ http://localhost:8000 STORE_BLR_002
 # 5. Open the dashboard
 open http://localhost:8501
 ```
+### Note on Render Free Tier
+
+The deployed services run on Render's free tier. If inactive for a period, the API may take 30–60 seconds to wake up on the first request. After wake-up, the dashboard and API operate normally.
 
 That's it. The API is live at `http://localhost:8000` and the dashboard at `http://localhost:8501`.
 
