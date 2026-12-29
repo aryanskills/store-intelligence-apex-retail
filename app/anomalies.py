@@ -92,6 +92,14 @@ async def _check_queue_spike(
     and have not yet been matched with a transaction (still in queue).
     """
     window = now - timedelta(minutes=5)
+    exited_or_abandoned = (
+        select(EventRow.visitor_id)
+        .where(
+            EventRow.store_id == store_id,
+            EventRow.event_type.in_(["EXIT", "BILLING_QUEUE_ABANDON"]),
+            EventRow.timestamp >= window,
+        )
+    )
     result = await db.execute(
         select(func.count(func.distinct(EventRow.visitor_id)))
         .where(
@@ -99,6 +107,7 @@ async def _check_queue_spike(
             EventRow.event_type == "BILLING_QUEUE_JOIN",
             EventRow.is_staff == False,  # noqa: E712
             EventRow.timestamp >= window,
+            EventRow.visitor_id.not_in(exited_or_abandoned),
         )
     )
     queue_depth: int = result.scalar_one() or 0
