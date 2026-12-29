@@ -100,6 +100,7 @@ def process_video(
     video_path, camera_id, store_id, output_path,
     layout_path=None, clip_start_dt=None, api_url=None,
     batch_size=100, device="cpu", skip_frames=2,
+    reid_cache_path=None,
 ):
     import cv2
     from pipeline.tracker import ByteTracker
@@ -121,6 +122,8 @@ def process_video(
     detector = PersonDetector(conf_threshold=0.25, device=device)
     tracker = ByteTracker(max_age=30, min_hits=3)
     reid = ReIDModule(use_fallback=True)
+    if reid_cache_path:
+        reid.load_cache(reid_cache_path)
     staff_clf = StaffClassifier()
     zone_mapper = ZoneMapper(layout_path=layout_path, frame_width=frame_width, frame_height=frame_height)
     emitter = EventEmitter(
@@ -160,12 +163,19 @@ def process_video(
                         current_ts=ts_unix, new_visitor_id=new_vid,
                     )
                     track_to_visitor[track_id] = visitor_id
-                    if not is_dup:
+                    if is_dup:
+                        cached = reid._cache.get(visitor_id)
+                        emitter.ensure_visitor(
+                            visitor_id=visitor_id,
+                            frame_idx=frame_idx,
+                            is_staff=cached.is_staff if cached else False,
+                        )
+                    else:
                         reentry_gap = None
                         if is_reentry:
                             cached = reid._cache.get(visitor_id)
                             if cached:
-                                reentry_gap = ts_unix - cached.last_seen_ts
+                                reentry_gap = cached.last_reentry_gap_s
                         entry_evt = emitter.on_entry(
                             visitor_id=visitor_id, frame_idx=frame_idx,
                             confidence=det.confidence, is_reentry=is_reentry,
@@ -204,6 +214,7 @@ def process_video(
                                 total_events += 1
                                 reid.mark_exited(visitor_id, ts_unix)
                                 del track_to_visitor[track_id]
+                                track_to_zone.pop(track_id, None)
                                 track_cy_history.pop(track_id, None)
                                 continue
 
@@ -234,6 +245,8 @@ def process_video(
                 event_buffer.clear()
     finally:
         cap.release()
+        if reid_cache_path:
+            reid.save_cache(reid_cache_path)
         if api_url and event_buffer:
             _flush_to_api(event_buffer, api_url)
         output_file.close()
@@ -278,6 +291,7 @@ def main():
     parser.add_argument("--device", default="cpu", choices=["cpu", "cuda", "mps"])
     parser.add_argument("--skip-frames", type=int, default=2)
     parser.add_argument("--start-time", default=None)
+    parser.add_argument("--reid-cache", default=None)
     args = parser.parse_args()
 
     start_dt = None
@@ -288,6 +302,7 @@ def main():
         video_path=args.video, camera_id=args.camera_id, store_id=args.store_id,
         output_path=args.output, layout_path=args.layout, clip_start_dt=start_dt,
         api_url=args.api_url, device=args.device, skip_frames=args.skip_frames,
+        reid_cache_path=args.reid_cache,
     )
 
 

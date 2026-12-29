@@ -268,6 +268,8 @@ async def _check_dead_zones(
             .limit(1)
         )
         last_ts = last_event_result.scalar_one_or_none()
+        if last_ts is not None and last_ts.tzinfo is None:
+            last_ts = last_ts.replace(tzinfo=timezone.utc)
         gap_min = round((now - last_ts).total_seconds() / 60, 1) if last_ts else None
 
         records.append(
@@ -297,6 +299,21 @@ async def _check_dead_zones(
 # ---------------------------------------------------------------------------
 
 async def _persist_anomaly(anomaly: AnomalyRecord, db: AsyncSession) -> None:
+    # Avoid inserting duplicate unresolved anomalies of the same type within 5 minutes
+    dedup_cutoff = anomaly.detected_at - timedelta(minutes=5)
+    existing = await db.execute(
+        select(AnomalyRow.id)
+        .where(
+            AnomalyRow.store_id == anomaly.store_id,
+            AnomalyRow.anomaly_type == anomaly.anomaly_type.value,
+            AnomalyRow.resolved_at.is_(None),
+            AnomalyRow.detected_at >= dedup_cutoff,
+        )
+        .limit(1)
+    )
+    if existing.scalar_one_or_none() is not None:
+        return
+
     row = AnomalyRow(
         anomaly_id=anomaly.anomaly_id,
         store_id=anomaly.store_id,
@@ -307,9 +324,10 @@ async def _persist_anomaly(anomaly: AnomalyRecord, db: AsyncSession) -> None:
         suggested_action=anomaly.suggested_action,
         extra_json=json.dumps(anomaly.metadata),
     )
-    db.add(row)
     try:
-        await db.flush()
+        async with db.begin_nested():
+            db.add(row)
+            await db.flush()
     except Exception:
         # Duplicate anomaly_id is harmless — ignore
-        await db.rollback()
+        pass

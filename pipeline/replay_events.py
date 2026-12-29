@@ -19,7 +19,7 @@ import argparse
 import json
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -77,7 +77,8 @@ def _normalise_event(raw: dict) -> dict:
         raw.get("timestamp")
         or raw.get("event_timestamp")
         or raw.get("event_time")
-        or datetime.utcnow().isoformat() + "Z"
+        or raw.get("queue_join_ts")
+        or datetime.now(timezone.utc).isoformat()
     )
 
     # zone_id

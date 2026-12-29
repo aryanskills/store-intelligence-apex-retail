@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from sqlalchemy import select, update
@@ -47,6 +47,12 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _ensure_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
 def _is_billing_zone(zone_id: Optional[str]) -> bool:
     if not zone_id:
         return False
@@ -74,7 +80,8 @@ async def ingest_events(
 
     for event in events:
         try:
-            result = await _ingest_single(event, db)
+            async with db.begin_nested():
+                result = await _ingest_single(event, db)
             results.append(result)
         except Exception as exc:
             logger.exception("Unexpected error ingesting event", extra={"event_id": event.event_id})
@@ -88,6 +95,8 @@ async def ingest_events(
 
 async def _ingest_single(event: StoreEvent, db: AsyncSession) -> IngestEventResult:
     """Process one event atomically."""
+    if not event.store_id or not event.store_id.strip():
+        raise ValueError("store_id must not be empty")
 
     # 1. Idempotency check — skip if already stored
     existing = await db.execute(
@@ -210,7 +219,7 @@ async def _close_session(event: StoreEvent, db: AsyncSession) -> None:
         await db.flush()
 
     session.exit_at = event.timestamp
-    dwell = int((event.timestamp - session.entry_at).total_seconds() * 1000)
+    dwell = int((_ensure_utc(event.timestamp) - _ensure_utc(session.entry_at)).total_seconds() * 1000)
     session.total_dwell_ms = max(0, dwell)
 
     # Check if visitor was in billing zone → attempt POS correlation
@@ -267,12 +276,9 @@ async def _try_correlate_transaction(
                 TransactionRow.store_id == session.store_id,
                 TransactionRow.matched_session_id.is_(None),
                 # Transaction must be within 5 min after billing zone entry
-                TransactionRow.timestamp >= exit_time,
+                TransactionRow.timestamp >= _ensure_utc(exit_time),
                 TransactionRow.timestamp
-                <= exit_time.__class__.fromtimestamp(
-                    exit_time.timestamp() + POS_CORRELATION_WINDOW_SECONDS,
-                    tz=exit_time.tzinfo,
-                ),
+                <= _ensure_utc(exit_time) + timedelta(seconds=POS_CORRELATION_WINDOW_SECONDS),
             )
         )
         .order_by(TransactionRow.timestamp.asc())
@@ -287,11 +293,8 @@ async def _try_correlate_transaction(
             .where(
                 TransactionRow.store_id == session.store_id,
                 TransactionRow.matched_session_id.is_(None),
-                TransactionRow.timestamp >= exit_time.__class__.fromtimestamp(
-                    exit_time.timestamp() - POS_CORRELATION_WINDOW_SECONDS,
-                    tz=exit_time.tzinfo,
-                ),
-                TransactionRow.timestamp <= exit_time,
+                TransactionRow.timestamp >= _ensure_utc(exit_time) - timedelta(seconds=POS_CORRELATION_WINDOW_SECONDS),
+                TransactionRow.timestamp <= _ensure_utc(exit_time),
             )
             .order_by(TransactionRow.timestamp.desc())
             .limit(1)
@@ -355,10 +358,7 @@ async def _retroactive_correlate(txn: TransactionRow, db: AsyncSession) -> None:
     """
     from sqlalchemy import and_
 
-    window_start = txn.timestamp.__class__.fromtimestamp(
-        txn.timestamp.timestamp() - POS_CORRELATION_WINDOW_SECONDS,
-        tz=txn.timestamp.tzinfo,
-    )
+    window_start = _ensure_utc(txn.timestamp) - timedelta(seconds=POS_CORRELATION_WINDOW_SECONDS)
 
     result = await db.execute(
         select(VisitorSessionRow)

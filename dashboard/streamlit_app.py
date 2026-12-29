@@ -16,6 +16,7 @@ Run:
 from __future__ import annotations
 
 import os
+import sys
 import time
 from datetime import datetime
 
@@ -86,13 +87,9 @@ def fetch_health() -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Header
+# Sidebar controls (evaluated before header so STORE_ID is up to date)
 # ---------------------------------------------------------------------------
 
-st.title("🛍️ Apex Retail — Store Intelligence")
-st.caption(f"Store: **{STORE_ID}** | API: `{API_BASE}` | Auto-refreshes every {REFRESH_INTERVAL}s")
-
-# Window selector in sidebar
 with st.sidebar:
     st.header("Controls")
     window_hours = st.selectbox("Time Window", [1, 4, 8, 24, 48, 168], index=3,
@@ -108,7 +105,7 @@ with st.sidebar:
     if st.button("▶ Start Replay (background)"):
         import subprocess
         subprocess.Popen(
-            ["python", "pipeline/replay_events.py",
+            [sys.executable, "pipeline/replay_events.py",
              "--file", replay_file,
              "--api-url", API_BASE,
              "--realtime",
@@ -117,6 +114,13 @@ with st.sidebar:
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         st.success("Replay started in background")
+
+# ---------------------------------------------------------------------------
+# Header
+# ---------------------------------------------------------------------------
+
+st.title("🛍️ Apex Retail — Store Intelligence")
+st.caption(f"Store: **{STORE_ID}** | API: `{API_BASE}` | Auto-refreshes every {REFRESH_INTERVAL}s")
 
 # ---------------------------------------------------------------------------
 # Health indicator

@@ -27,6 +27,7 @@ from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.anomalies import get_anomalies
@@ -93,12 +94,15 @@ async def generic_exception_handler(request: Request, exc: Exception) -> JSONRes
 
 async def _check_db_or_503(db: AsyncSession) -> None:
     """Raise HTTP 503 if database is unreachable."""
-    ok = await check_db_health()
-    if not ok:
-        raise HTTPException(
-            status_code=503,
-            detail={"error": "database_unavailable", "message": "Database is not reachable."},
-        )
+    try:
+        await db.execute(text("SELECT 1"))
+    except Exception:
+        ok = await check_db_health()
+        if not ok:
+            raise HTTPException(
+                status_code=503,
+                detail={"error": "database_unavailable", "message": "Database is not reachable."},
+            )
 
 
 # ---------------------------------------------------------------------------

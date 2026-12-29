@@ -24,8 +24,10 @@ templates to boost staff detection confidence.
 
 from __future__ import annotations
 
+import pickle
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Optional
 
 import numpy as np
@@ -46,6 +48,7 @@ class CachedVisitor:
     camera_id: str
     exited: bool = False
     is_staff: bool = False
+    last_reentry_gap_s: Optional[float] = None
 
 
 class ReIDModule:
@@ -199,6 +202,7 @@ class ReIDModule:
             and best_cached.exited
             and (current_ts - best_cached.last_seen_ts) >= MIN_REENTRY_GAP_SECONDS
         ):
+            best_cached.last_reentry_gap_s = current_ts - best_cached.last_seen_ts
             best_cached.exited = False
             best_cached.last_seen_ts = current_ts
             best_cached.camera_id = camera_id
@@ -238,3 +242,17 @@ class ReIDModule:
         ]
         for vid in to_delete:
             del self._cache[vid]
+
+    def save_cache(self, path: str | Path) -> None:
+        """Persist ReID cache to disk for cross-process camera runs."""
+        with open(path, "wb") as f:
+            pickle.dump(self._cache, f)
+
+    def load_cache(self, path: str | Path) -> None:
+        """Load ReID cache from disk if it exists."""
+        p = Path(path)
+        if p.exists():
+            with open(p, "rb") as f:
+                loaded = pickle.load(f)
+            if isinstance(loaded, dict):
+                self._cache = loaded

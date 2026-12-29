@@ -173,14 +173,15 @@ async def test_metrics_window_hours_filters_old_events(client, seeded_store):
     """Events older than window_hours should not appear in metrics."""
     # Old visitor (48 hours ago)
     old_ts = datetime.now(timezone.utc) - timedelta(hours=48)
+    old_vid = f"VIS_{uuid.uuid4().hex[:8].upper()}"
     old_events = [
-        make_entry(timestamp=old_ts),
-        make_exit(timestamp=old_ts + timedelta(minutes=10)),
+        make_entry(visitor_id=old_vid, timestamp=old_ts),
+        make_exit(visitor_id=old_vid, timestamp=old_ts + timedelta(minutes=10)),
     ]
     await client.post("/events/ingest", json={"events": [e.model_dump(mode="json") for e in old_events]})
 
-    # Fresh visitor
-    fresh_events = make_complete_session()
+    # Fresh visitor (30 min ago, inside 1h window)
+    fresh_events = make_complete_session(start_offset_minutes=30)
     await client.post("/events/ingest", json={"events": [e.model_dump(mode="json") for e in fresh_events]})
 
     # 1-hour window should only show the fresh visitor

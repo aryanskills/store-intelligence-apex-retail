@@ -20,7 +20,7 @@ from typing import AsyncGenerator
 
 import pytest
 import pytest_asyncio
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.database import Base, StoreRow, TransactionRow, VisitorSessionRow, get_db
@@ -68,7 +68,7 @@ async def client(test_engine) -> AsyncGenerator[AsyncClient, None]:
             yield session
 
     app.dependency_overrides[get_db] = override_get_db
-    async with AsyncClient(app=app, base_url="http://test") as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()
 
@@ -178,7 +178,7 @@ def make_complete_session(
     """
     if visitor_id is None:
         visitor_id = f"VIS_{uuid.uuid4().hex[:8].upper()}"
-    base_ts = datetime.now(timezone.utc) - timedelta(minutes=60 - start_offset_minutes)
+    base_ts = datetime.now(timezone.utc) - timedelta(seconds=5) - timedelta(minutes=60 - start_offset_minutes)
 
     events = [
         make_entry(visitor_id=visitor_id, timestamp=base_ts, is_staff=is_staff),
@@ -206,7 +206,7 @@ def make_group_entry(n: int = 3) -> list[StoreEvent]:
     Factory: N visitors entering within 2 seconds of each other (group entry).
     Each gets their own ENTRY event (not one shared ENTRY).
     """
-    base_ts = datetime.now(timezone.utc)
+    base_ts = datetime.now(timezone.utc) - timedelta(seconds=5)
     group_id = f"GRP_{uuid.uuid4().hex[:8]}"
     events = []
     for i in range(n):
@@ -234,7 +234,7 @@ def make_reentry_sequence(visitor_id: str | None = None) -> list[StoreEvent]:
     """
     if visitor_id is None:
         visitor_id = f"VIS_{uuid.uuid4().hex[:8].upper()}"
-    base_ts = datetime.now(timezone.utc) - timedelta(hours=1)
+    base_ts = datetime.now(timezone.utc) - timedelta(seconds=5) - timedelta(hours=1)
     return [
         make_entry(visitor_id=visitor_id, timestamp=base_ts),
         make_zone_enter(visitor_id=visitor_id, zone_id="SKINCARE",

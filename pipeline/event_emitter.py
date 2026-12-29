@@ -115,7 +115,6 @@ class EventEmitter:
 
         meta = EventMetadata(
             session_seq=self._next_seq(visitor_id),
-            sku_zone=None,
             group_id=group_id,
             group_size=group_size,
             reentry_gap_seconds=reentry_gap_s,
@@ -139,6 +138,23 @@ class EventEmitter:
     # ------------------------------------------------------------------
     # Public API — called by the main pipeline loop
     # ------------------------------------------------------------------
+
+    def ensure_visitor(
+        self,
+        visitor_id: str,
+        frame_idx: int = 0,
+        is_staff: bool = False,
+    ) -> VisitorState:
+        """Ensure a VisitorState exists for cross-camera deduplicated visitors."""
+        if visitor_id not in self._visitor_states:
+            self._visitor_states[visitor_id] = VisitorState(
+                visitor_id=visitor_id,
+                store_id=self.store_id,
+                camera_id=self.camera_id,
+                is_staff=is_staff,
+                entered_ts=self._frame_to_ts(frame_idx).timestamp(),
+            )
+        return self._visitor_states[visitor_id]
 
     def on_entry(
         self,
@@ -212,6 +228,9 @@ class EventEmitter:
         frame_idx: int,
         confidence: float,
     ) -> StoreEvent:
+        state = self._visitor_states.get(visitor_id)
+        prev_zone = state.current_zone if state else None
+
         # Close current zone if open
         zone_events = self._close_zone(visitor_id, frame_idx)
         self._emitted_events.extend(zone_events)
@@ -227,15 +246,15 @@ class EventEmitter:
         self._emitted_events.append(evt)
 
         # Clean up billing occupancy
-        state = self._visitor_states.get(visitor_id)
         if state and state.in_billing:
+            state.in_billing = False
             self._current_billing_occupancy = max(0, self._current_billing_occupancy - 1)
             # Emit BILLING_QUEUE_ABANDON — POS correlation is deferred to the API
             abandon_evt = self._make_event(
                 visitor_id=visitor_id,
                 event_type=EventType.BILLING_QUEUE_ABANDON,
                 frame_idx=frame_idx,
-                zone_id=state.current_zone,
+                zone_id=prev_zone or "BILLING",
                 dwell_ms=0,
                 confidence=confidence,
             )

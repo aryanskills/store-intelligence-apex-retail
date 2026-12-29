@@ -174,16 +174,15 @@ class ByteTracker:
         """
         self.frame_count += 1
 
-        # Predict existing trackers
-        predicted_boxes = []
-        to_del = []
+        # Predict existing trackers, filtering out any that diverge to NaN
+        valid_trackers: list[KalmanBoxTracker] = []
+        predicted_boxes: list[tuple[float, float, float, float]] = []
         for t in self.trackers:
             box = t.predict()
-            predicted_boxes.append(box)
-            if np.any(np.isnan(box)):
-                to_del.append(t)
-        for t in to_del:
-            self.trackers.remove(t)
+            if not np.any(np.isnan(box)):
+                valid_trackers.append(t)
+                predicted_boxes.append(box)
+        self.trackers = valid_trackers
 
         high_dets = [d for d in detections if d.confidence >= self.high_conf_threshold]
         low_dets = [d for d in detections if d.confidence < self.high_conf_threshold]

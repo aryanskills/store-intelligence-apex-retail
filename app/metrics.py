@@ -116,17 +116,27 @@ async def get_store_metrics(
     ]
 
     # ---------------------------------------------------------------------------
-    # Current queue depth (occupancy of billing zone right now)
+    # Current queue depth (active non-staff visitors in billing who haven't exited)
     # ---------------------------------------------------------------------------
+    queue_cutoff = window_end - timedelta(minutes=30)
+    exited_or_abandoned = (
+        select(EventRow.visitor_id)
+        .where(
+            EventRow.store_id == store_id,
+            EventRow.event_type.in_(["EXIT", "BILLING_QUEUE_ABANDON"]),
+            EventRow.timestamp >= queue_cutoff,
+        )
+    )
     billing_zone_occupants = await db.execute(
         select(func.count(func.distinct(EventRow.visitor_id)))
         .where(
             EventRow.store_id == store_id,
+            EventRow.is_staff == False,  # noqa: E712
             EventRow.event_type == "BILLING_QUEUE_JOIN",
-            EventRow.timestamp >= window_end - timedelta(minutes=30),
+            EventRow.timestamp >= queue_cutoff,
+            EventRow.visitor_id.not_in(exited_or_abandoned),
         )
     )
-    # Rough proxy: recent BILLING_QUEUE_JOIN events that haven't been closed
     current_queue_depth: int = int(billing_zone_occupants.scalar_one() or 0)
 
     # ---------------------------------------------------------------------------

@@ -52,8 +52,9 @@ for i in $(seq 1 30); do
 done
 
 EVENTS_FILE="${OUTPUT_DIR}/${STORE_ID}_events.jsonl"
+REID_CACHE="${OUTPUT_DIR}/${STORE_ID}_reid.pkl"
 # Clear previous run
-rm -f "${EVENTS_FILE}"
+rm -f "${EVENTS_FILE}" "${REID_CACHE}"
 
 LAYOUT_ARG=""
 if [ -f "${LAYOUT_FILE}" ]; then
@@ -74,6 +75,7 @@ if [ -n "${ENTRY_CAM}" ]; then
     --api-url "${API_URL}" \
     --device "${DEVICE}" \
     --skip-frames "${SKIP_FRAMES}" \
+    --reid-cache "${REID_CACHE}" \
     ${LAYOUT_ARG}
 else
   echo "WARNING: No entry camera video found in ${VIDEO_DIR}"
@@ -94,6 +96,7 @@ for cam_file in "${VIDEO_DIR}"/CAM_1*.mp4 "${VIDEO_DIR}"/CAM_2*.mp4 \
     --api-url "${API_URL}" \
     --device "${DEVICE}" \
     --skip-frames "${SKIP_FRAMES}" \
+    --reid-cache "${REID_CACHE}" \
     ${LAYOUT_ARG}
 done
 
@@ -110,6 +113,7 @@ if [ -n "${BILLING_CAM}" ]; then
     --api-url "${API_URL}" \
     --device "${DEVICE}" \
     --skip-frames "${SKIP_FRAMES}" \
+    --reid-cache "${REID_CACHE}" \
     ${LAYOUT_ARG}
 fi
 

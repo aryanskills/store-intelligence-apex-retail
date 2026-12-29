@@ -110,11 +110,12 @@ class StaffClassifier:
 
         # Signal 1: Uniform similarity
         if appearance_embedding is not None and self._staff_templates:
-            max_sim = max(
+            compatible = [
                 float(np.dot(appearance_embedding, t))
                 for t in self._staff_templates
-            )
-            if max_sim >= UNIFORM_SIMILARITY_THRESHOLD:
+                if appearance_embedding.shape == t.shape
+            ]
+            if compatible and max(compatible) >= UNIFORM_SIMILARITY_THRESHOLD:
                 signals.append("UNIFORM_MATCH")
 
         # Signal 2: Persistent presence
